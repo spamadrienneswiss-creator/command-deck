@@ -1097,6 +1097,9 @@ export function openSettings(welcome = false) {
 
         <div class="sys-h">STARTUP &amp; UPDATES</div>
         <div class="sys-row"><span class="f-label">START WITH WINDOWS</span>${switchHtml('swAuto', draft.autoStart, 'Start with Windows')}<span class="f-label" style="margin-left:24px">DAILY BRIEFING</span>${switchHtml('swBrief', draft.morningBriefing, 'Daily briefing')}</div>
+        <div class="sys-row sys-top"><label class="f-label" for="sBriefOpen">BRIEFING OPENS WITH</label><div class="sys-grow"><textarea id="sBriefOpen" class="in" rows="2" maxlength="600" placeholder="Good {morning}, {name}." spellcheck="true" style="width:100%;resize:vertical">${esc(draft.briefOpen || '')}</textarea></div></div>
+        <div class="sys-row sys-top"><label class="f-label" for="sBriefClose">BRIEFING ENDS WITH</label><div class="sys-grow"><textarea id="sBriefClose" class="in" rows="2" maxlength="600" placeholder="All systems nominal." spellcheck="true" style="width:100%;resize:vertical">${esc(draft.briefClose || '')}</textarea>
+          <div class="f-hint">Empty = the usual line. {name} = your name, {morning} = morning, afternoon or evening. Several lines? One is picked each day. <a href="#" id="sBriefTry" style="color:var(--amber)">Hear it now</a></div></div></div>
         <div class="sys-row"><span class="f-label">UPDATES</span><span id="sUpd" class="sys-grow sys-val">${esc(app.updateInfo().text)}</span><button type="button" class="btn line" id="sUpdBtn">${app.updateInfo().state === 'ready' ? 'RESTART TO UPDATE' : 'CHECK NOW'}</button></div>
         <div class="sys-row"><span class="f-label">MEMORY</span><span id="sMem" class="sys-grow sys-val">Measuring…</span></div>`;
     },
@@ -1557,6 +1560,9 @@ export function openSettings(welcome = false) {
         aiMem();
       });
       wireSwitch($('#swBrief', body), (on) => { draft.morningBriefing = on; });
+      $('#sBriefOpen', body).addEventListener('input', (e) => { draft.briefOpen = e.target.value; });
+      $('#sBriefClose', body).addEventListener('input', (e) => { draft.briefClose = e.target.value; });
+      $('#sBriefTry', body).addEventListener('click', (e) => { e.preventDefault(); app.tryBriefing({ briefOpen: draft.briefOpen, briefClose: draft.briefClose }); });
       $('#sVoice', body).addEventListener('change', (e) => { draft.voiceName = e.target.value; });
       $('#sNeural', body).addEventListener('change', (e) => { draft.neuralVoice = e.target.value; });
       $('#sRate', body).addEventListener('change', (e) => { draft.voiceRate = Number(e.target.value); });

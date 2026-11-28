@@ -64,6 +64,8 @@ const DEFAULTS = {
     tempUnit: 'F',
     autoStart: true,
     morningBriefing: true,
+    briefOpen: '', // daily briefing opening line(s); one per line, picked by day; {name} / {morning}
+    briefClose: '', // closing line(s), same rules
     defaultReminder: 15,
     layoutLocked: true,
     layoutMode: 'auto', // auto (Edge layout on a wide, short screen) | standard | edge

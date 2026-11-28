@@ -28,7 +28,7 @@ The console boots up, then walks through a five-step setup:
 | **Location** | City for the weather |
 | **Calendars** | Any number of private calendar links (see below) |
 | **Tasks & Crew** | Task categories, the "Assigned to" list, the default reminder |
-| **System** | Motion level, sound level, window mode, clock style, °F/°C, computer voice, start with Windows, daily briefing |
+| **System** | Motion level, sound level, window mode, clock style, °F/°C, computer voice, start with Windows, daily briefing (with your own opening and closing lines: `{name}`, `{morning}`, several lines = one picked each day; **Hear it now** previews it) |
 
 Everything can be changed later from the **gear icon**.
 

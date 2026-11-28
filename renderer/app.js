@@ -15,7 +15,7 @@ import { DEFAULT_TYPES, TYPE_COLORS, weekStart, addDays, weekLabel, weekDays, ym
 
 const { $, $$, esc } = U;
 const deck = window.deck;
-const VERSION = 'v1.40.0';
+const VERSION = 'v1.41.0';
 
 const PRI = {
   high: { n: 3, color: 'var(--coral)', label: 'HIGH' },
@@ -1617,10 +1617,10 @@ function taskConfirmation(t) {
   return bits.join(', ') + '.';
 }
 
-function buildBriefing() {
+function buildBriefing(over) {
   const now = new Date();
-  const s = S.settings;
-  const out = [`Good ${U.partOfDay(now)}, ${s.operatorName}.`];
+  const s = over ? { ...S.settings, ...over } : S.settings;
+  const out = [briefLine(s.briefOpen, now, `Good ${U.partOfDay(now)}, ${s.operatorName}.`)];
   out.push(`It's ${U.fmtTimeShort(now, s.clock24)}, ${U.DAY_FULL[now.getDay()]}, ${U.MONTHS[now.getMonth()]} ${U.ordinal(now.getDate())}.`);
   const w = S.weather;
   if (w && w.current) {
@@ -1649,8 +1649,21 @@ function buildBriefing() {
     const top = sortTasks(active.filter((t) => t.priority === 'high'), now)[0];
     if (top) out.push(`Priority item: ${top.title}.`);
   }
-  out.push('All systems nominal.');
+  out.push(briefLine(s.briefClose, now, 'All systems nominal.'));
   return out.join(' ');
+}
+
+/** Nick's own opening / closing line for the briefing (v1.41): one line per row, the same one all day; {name}, {morning}. */
+function briefLine(text, now, fallback) {
+  const lines = String(text || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  if (!lines.length) return fallback;
+  const key = U.dayKey(now);
+  let h = 0;
+  for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return lines[h % lines.length]
+    .replace(/\{name\}/gi, S.settings.operatorName || '')
+    .replace(/\{morning\}/gi, U.partOfDay(now))
+    .replace(/\s+/g, ' ').trim();
 }
 
 function listTasksSentence() {
@@ -3566,6 +3579,7 @@ async function start() {
     loadTts,
     previewOpacity: (v) => deck.setOpacity(v),
     previewDarkness: (v) => document.documentElement.style.setProperty('--frame-alpha', String(v)),
+    tryBriefing: (over) => { const text = buildBriefing(over); pushLog('c', 'Briefing preview.'); speak(text, 'speaking', null, { wait: 120000 }); },
     previewPanels: (v) => document.documentElement.style.setProperty('--panel-alpha', String(v)),
     previewTheme: (t) => applyLook(t, look.font),
     pagePreview,

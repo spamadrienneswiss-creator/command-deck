@@ -12,7 +12,7 @@ import * as T from './terminal.js';
 import * as AM from './lib/aimem.js';
 
 const { $, $$, esc } = U;
-const VERSION = 'v1.43.0';
+const VERSION = 'v1.44.0';
 // Field Scan (the in-app text reader) is switched off for now; the code stays for when it comes back.
 const FIELD_SCAN = false;
 const STANDALONE = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
@@ -439,6 +439,8 @@ function startSync() {
   P.watchConfig();
   S.sync.watchMeta('command', (d) => { if (d) { S.command = d; store('fu.command', d); render(); } });
 
+  watchAlerts();
+
   // If Command unpairs this phone, go back to the pairing screen.
   if (S.memberUnsub) S.memberUnsub();
   let seen = false;
@@ -450,7 +452,94 @@ function startSync() {
   });
 }
 
+// ---------------------------------------------------------------- Send Alert (v1.44)
+// Rings the Look Up app on Adrienne's PC, like the bell on the deck. Hairline shows an ALERT key.
+const ALERT_CHIPS = ['Come look at this', "Dinner's ready", 'Phone call for you', 'Can you help?'];
+const replyLabel = (t) => ({ 'on my way!': 'COMING!', 'give me 5 minutes': 'GIVE ME 5', 'busy right now': 'BUSY', seen: 'SEEN' })[String(t || '').toLowerCase()] || String(t || 'SEEN').toUpperCase().slice(0, 10);
+const AL = { lookups: [], sent: null, label: '', labTimer: null, noAns: null, unsubs: [] };
+function watchAlerts() {
+  AL.unsubs.forEach((u) => u());
+  AL.unsubs = [];
+  if (!S.fire || !S.deckId) return;
+  const db = S.fire.db;
+  AL.unsubs.push(fb.onSnapshot(fb.query(fb.collection(db, 'decks', S.deckId, 'members'), fb.where('kind', '==', 'lookup')), (snap) => {
+    AL.lookups = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    render();
+  }, () => {}));
+}
+function alertState() {
+  const now = Date.now();
+  const list = AL.lookups.map((d) => ({ name: d.name || 'Look Up', online: !!(d.seen && now - d.seen < 6 * 60000), quietUntil: d.quietUntil > now ? d.quietUntil : 0 }));
+  return { list, label: AL.label };
+}
+function setAlertLabel(text, ms) {
+  clearTimeout(AL.labTimer);
+  AL.label = text || '';
+  render();
+  if (ms) AL.labTimer = setTimeout(() => { AL.label = ''; render(); }, ms);
+}
+async function sendAlert(note = '') {
+  if (!S.fire || !S.deckId) throw new Error('Pair with Command first.');
+  const { list } = alertState();
+  if (!list.length) throw new Error('No Look Up app is paired yet. Pair one from its tray icon on the other PC.');
+  const clean = String(note || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  const id = makeId('al_');
+  await fb.setDoc(fb.doc(S.fire.db, 'decks', S.deckId, 'alerts', id), { id, from: operator(), note: clean, at: Date.now(), replies: {} });
+  if (AL.sent) AL.sent();
+  clearTimeout(AL.noAns);
+  setAlertLabel('SENT…');
+  let answered = false;
+  AL.sent = fb.onSnapshot(fb.doc(S.fire.db, 'decks', S.deckId, 'alerts', id), (snap) => {
+    const r = Object.values((snap.exists() && snap.data().replies) || {}).sort((a, b) => b.at - a.at)[0];
+    if (!r || answered) return;
+    answered = true;
+    clearTimeout(AL.noAns);
+    const text = r.text || 'Seen';
+    setAlertLabel(replyLabel(text), 90000);
+    toast(`${r.name || 'Look Up'}: ${text}`, 6000);
+    chirp.ack();
+    if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
+  }, () => {});
+  AL.noAns = setTimeout(() => { if (!answered) setAlertLabel('NO ANSWER', 8000); if (AL.sent) { AL.sent(); AL.sent = null; } }, 3 * 60000);
+  const who = list.length === 1 ? list[0].name : `${list.length} PCs`;
+  let line = `Alert sent to ${who}${clean ? `: "${clean}"` : ''}.`;
+  const q = list.find((d) => d.quietUntil);
+  if (q) line += ` ${q.name} is on quiet until ${new Date(q.quietUntil).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}; it shows then.`;
+  else if (!list.some((d) => d.online)) line += ` ${who} looks offline; it pops up once that PC is back.`;
+  return line;
+}
+async function alertNow(note = '') {
+  try { const line = await sendAlert(note); toast(line, 4000); }
+  catch (e) { toast(e.message, 4000); setAlertLabel('NOT SENT', 4000); }
+}
+function openAlertSheet() {
+  const { list } = alertState();
+  const who = list.length === 1 ? list[0].name : 'Look Up';
+  const sh = openSheet(`
+    <div class="sheet-head"><span class="label">SEND ALERT · ${esc(who.toUpperCase())}</span><button type="button" class="icon-btn" data-close aria-label="Close">${IC.close}</button></div>
+    <div class="f"><input class="in" id="alNote" maxlength="80" placeholder="Add a note (optional)" aria-label="Note" enterkeyhint="send"></div>
+    <div class="chips" style="display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 16px">${ALERT_CHIPS.map((c) => `<button type="button" class="chip" data-al="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <button type="button" class="btn primary block" id="alSend">SEND ALERT</button>`);
+  const go = (note) => { closeSheet(); alertNow(note); };
+  sh.querySelector('[data-close]').addEventListener('click', closeSheet);
+  sh.querySelector('#alSend').addEventListener('click', () => go(sh.querySelector('#alNote').value));
+  sh.querySelector('#alNote').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(e.target.value); } });
+  sh.querySelectorAll('[data-al]').forEach((b) => b.addEventListener('click', () => go(b.dataset.al)));
+}
+// Typed in Comms: "send alert", "send alert dinner's ready", "alert adrienne come look".
+function alertCommand(text) {
+  const t = String(text || '').trim().replace(/[.!]+$/, '');
+  let m = /^send (?:an? )?alert(?:\s+to\s+\S+)?(?:\s*[:,-]?\s*(.*))?$/i.exec(t);
+  if (m) return { note: (m[1] || '').trim().replace(/^["']|["']$/g, '') };
+  m = /^(?:alert|ring|ping|nudge)\s+(\S+)(?:\s*[:,-]?\s*(.*))?$/i.exec(t);
+  if (!m) return null;
+  const who = m[1].toLowerCase().replace(/'s$/, '');
+  if (!alertState().list.some((d) => d.name.toLowerCase().split(/[\s'’]/)[0] === who)) return null;
+  return { note: (m[2] || '').trim().replace(/^["']|["']$/g, '') };
+}
+
 function unpairLocal(msg) {
+  AL.unsubs.forEach((u) => u()); AL.unsubs = []; AL.lookups = [];
   if (S.relay) S.relay.stop();
   S.relay = null;
   if (S.sync) S.sync.stop();
@@ -2821,6 +2910,7 @@ function projectReport(p) {
 }
 
 const HELP = [
+  'send alert dinner\'s ready',
   'call sam thursday at 3, high priority, work',
   'add buy string lights to the holiday party project',
   'new project garage cleanout',
@@ -2848,6 +2938,11 @@ async function runCommand(text) {
     return;
   }
   if (/^(exit|close|quit|bye)$/.test(lower)) { closeComms(); return; }
+  const acmd = !C.pending && alertCommand(text);
+  if (acmd) {
+    try { await say(await sendAlert(acmd.note)); } catch (e) { await say(e.message, 'warn'); }
+    return;
+  }
   // The AI's shared memory: a fresh conversation, or a clean slate.
   if (/^(?:clear|reset|wipe|new)\s+(?:the\s+)?(?:chat|conversation)\b/.test(lower)) { AM.clearChat(S.ai); aiSave(); await say('Fresh page. I still remember the things you asked me to keep.'); return; }
   if (/^forget everything\b/.test(lower)) { AM.forgetAll(S.ai); aiSave(); await say(`Done, ${operator()}. Memory wiped and the chat cleared.`); return; }
@@ -3363,7 +3458,7 @@ function presenceApi() {
     allEvents, eventsOnDay, liveProjects, projectById, projectStats, projectDueLabel, categoryById, briefing, wxWords,
     openTaskEditor, openEventEditor, openProject, openProjectEditor, openSheet, closeSheet, showPairing, classic,
     openComms, submitCommand, ctChipsHtml, ctAdd, ctUpdate, say, queueOut, knows, runCommand: runBuiltIn,
-    ai: () => S.ai, aiSave, AM,
+    ai: () => S.ai, aiSave, AM, alertState, alertNow, openAlertSheet,
     addTask: (title, at, timed) => { const t = { ...blankTask(), title, due: at, dueHasTime: !!(at && timed) }; upsertTask(t); return t; },
     addEvent: (title, at, allDay) => {
       const start = at ? new Date(at) : U.startOfDay(new Date());

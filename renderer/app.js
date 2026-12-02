@@ -15,7 +15,7 @@ import { DEFAULT_TYPES, TYPE_COLORS, weekStart, addDays, weekLabel, weekDays, ym
 
 const { $, $$, esc } = U;
 const deck = window.deck;
-const VERSION = 'v1.43.0';
+const VERSION = 'v1.44.0';
 
 const PRI = {
   high: { n: 3, color: 'var(--coral)', label: 'HIGH' },
@@ -2527,6 +2527,7 @@ function wireKeys() {
 // The bell rings the Look Up app on another PC (Nick's "doorbell for headphones").
 // Click = send now; right-click or long-press = add a note. Ctrl + Alt + L sends from anywhere.
 const ALERT_CHIPS = ['Come look at this', "Dinner's ready", 'Phone call for you', 'Can you help?'];
+const replyLabel = (t) => ({ 'on my way!': 'COMING!', 'give me 5 minutes': 'GIVE ME 5', 'busy right now': 'BUSY', seen: 'SEEN' })[String(t || '').toLowerCase()] || String(t || 'SEEN').toUpperCase().slice(0, 10);
 const SA = { waiting: null, timer: null, labTimer: null };
 function alertTarget() {
   const l = FU.lookups ? FU.lookups() : [];
@@ -2575,7 +2576,7 @@ function onAlertReply({ reply }) {
   const who = reply.name || 'Look Up';
   const at = reply.at ? U.fmtTimeShort(new Date(reply.at), S.settings.clock24) : '';
   const text = reply.text || 'Seen';
-  setAlertLab(text.toUpperCase().slice(0, 14), 'ok', 90000);
+  setAlertLab(replyLabel(text), 'ok', 90000);
   const line = `${who}: ${text}${at ? ` · ${at}` : ''}`;
   alertStatus(line);
   toast(line, 6000);

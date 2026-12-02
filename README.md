@@ -103,6 +103,7 @@ A bell sits beside the Discord icons in the Ship Computer panel once a **Look Up
 
 - **Add a note:** right-click (or press and hold) the bell for a box with a line of text and quick picks (Come look at this, Dinner's ready, Phone call for you, Can you help?).
 - **From anywhere:** **Ctrl + Alt + L** sends one, so a Stream Deck or Galleon key can do it with a Hotkey action.
+- **From your phone:** in Field Unit's **Hairline** look, an **ALERT** key joins BRIEF · AGENDA · QUEUE · NOTES on Today. Tap to send; press and hold for a note. It shows SENT…, then her answer (COMING!, GIVE ME 5, BUSY). Typing *send alert …* in Comms works in any look.
 - **Typed:** *"send alert"*, *"send alert dinner's ready"*, or *"alert adrienne come look"* in the terminal.
 - **Quiet for 1 hour** (in Look Up's tray menu) holds alerts until it ends; the deck says so when you send one.
 

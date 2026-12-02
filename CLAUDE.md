@@ -54,6 +54,7 @@ Read this first in any new thread. It's the handoff from earlier work, so a fres
 
 ## Where things stand (v1.42.0, Dec 2026)
 Shipped recently:
+- v1.44.0: **Send Alert on Field Unit.** Hairline's Today keys gain **ALERT** (5 across, only while a Look Up member exists): `H.alertKey()` + `wireAlertKey()` in terminal.js (tap sends, 500 ms hold → `openAlertSheet()`), CSS "v1.44" at the end of terminal.css. app.js: `watchAlerts()` (members query `kind == 'lookup'`, started in `startSync()`), `alertState()`, `sendAlert()` (same alert doc shape as the deck; watches its own doc for the reply), `alertNow()`, `openAlertSheet()` (note + chips), `alertCommand()` in `runCommand()` (any look), `replyLabel()` (COMING! / GIVE ME 5 / BUSY / SEEN; deck uses it too). Exposed via `presenceApi()`. terminal-test checks it (Hairline).
 - v1.43.0: **Browser button removed** (Nick asked). Gone: `#bw` in index.html, `wireBrowser()`, Settings › System › BROWSER BUTTON OPENS, IPC `deck:browser` / `openBrowser`. `settings.browserUrl` is left in saved settings, unused. The v1.36 notes about it are history.
 - v1.42.2: the briefing textareas (`#sBriefOpen` / `#sBriefClose`, class `.in`) had the one-line field's 38 px height and no padding; now two lines tall with padding.
 - v1.42.1: Settings › System rows no longer squeeze (the briefing hint ran into UPDATES): `.sys-row, .sys-sl, .sys-h, .sys-grid { flex-shrink: 0 }` at the end of styles.css.

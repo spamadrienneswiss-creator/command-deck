@@ -388,3 +388,12 @@ body[data-theme="hairline"] .toast { border-radius: 0; background: #000; box-sha
 body[data-theme="hairline"] .scan-btn, body[data-theme="hairline"] .recap-btn { background: transparent; clip-path: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.3); color: #EDEDED; }
 body[data-theme="hairline"] .scan-btn .t1 { font: 400 13px/1 'Inter Tight', sans-serif; letter-spacing: 0.2em; }
 body[data-theme="hairline"] .scan-btn .t2 { font: 400 9.5px/1.3 'Space Mono', monospace; letter-spacing: 0.08em; color: #8A8A8A; }
+
+/* v1.44: Hairline's ALERT key (Send Alert to the Look Up app); five keys when it shows */
+.fth-keys:has(.fth-alert) { grid-template-columns: repeat(5, 1fr); }
+.fth-alert { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; color: #FF8A7A !important; box-shadow: inset 0 0 0 1px rgba(255, 138, 122, 0.55) !important; }
+.fth-alert.go { background: #fff; color: #000 !important; animation: fthAl 0.9s ease-in-out infinite; }
+.fth-alert.ok { background: #fff; color: #000 !important; }
+.fth-alert.no { color: #EDEDED !important; }
+@keyframes fthAl { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .fth-alert.go { animation: none; } }

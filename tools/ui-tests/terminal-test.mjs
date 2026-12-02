@@ -166,6 +166,32 @@ for (const look of LOOK ? [LOOK] : ['cockpit', 'hairline']) {
   else await page.click('.tab[data-view="today"]');
   await page.waitForTimeout(300);
   check(await page.evaluate(() => document.body.classList.contains('ft-live')), `${look}: Today tab / back returns to the look`);
+  // Send Alert (v1.44): Hairline's ALERT key shows once a Look Up app is paired.
+  if (look === 'hairline') {
+    check(await page.$('#ft [data-ft-alert]') === null, `${look}: no ALERT key until a Look Up is paired`);
+    await page.evaluate(() => window.__fake.write('decks/deck_1/members/lu1', { kind: 'lookup', name: 'Adrienne', seen: Date.now(), quietUntil: 0, code: 'X' }));
+    await page.waitForTimeout(300);
+    check(await page.$('#ft [data-ft-alert]') !== null, `${look}: ALERT key appears once a Look Up is paired`);
+    await page.screenshot({ path: path.join(OUT, `${look}-alert-key.png`) });
+    await page.click('#ft [data-ft-alert]'); await page.waitForTimeout(300);
+    const sent = await page.evaluate(() => [...window.__fake.docs.entries()].filter(([k]) => k.startsWith('decks/deck_1/alerts/')).map(([k, v]) => ({ k, ...v })));
+    check(sent.length === 1 && sent[0].from === 'Adri' && sent[0].note === '', `${look}: tapping ALERT writes an alert`);
+    check(/SENT/.test(await page.textContent('#ft [data-ft-alert]')), `${look}: key shows SENT…`);
+    await page.evaluate((k) => { const d = window.__fake.docs.get(k); d.replies = { lu1: { text: 'On my way!', name: 'Adrienne', at: Date.now() } }; window.__fake.write(k, d); }, sent[0].k);
+    await page.waitForTimeout(400);
+    check(/COMING!/.test(await page.textContent('#ft [data-ft-alert]')), `${look}: her answer shows on the key`);
+    await page.screenshot({ path: path.join(OUT, `${look}-alert-reply.png`) });
+    // Hold for a note
+    const box = await (await page.$('#ft [data-ft-alert]')).boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.waitForTimeout(700); await page.mouse.up();
+    await page.waitForTimeout(300);
+    check(await page.$('.sheet #alNote') !== null, `${look}: holding ALERT opens the note sheet`);
+    await page.screenshot({ path: path.join(OUT, `${look}-alert-sheet.png`) });
+    await page.click(".sheet [data-al=\"Dinner's ready\"]"); await page.waitForTimeout(300);
+    const notes = await page.evaluate(() => [...window.__fake.docs.entries()].filter(([k]) => k.startsWith('decks/deck_1/alerts/')).map(([, v]) => v.note));
+    check(notes.includes("Dinner's ready"), `${look}: a quick note sends with the alert`);
+    await page.evaluate(() => { for (const k of [...window.__fake.docs.keys()]) if (k.startsWith('decks/deck_1/members/lu1')) window.__fake.write(k, null); });
+  }
   // Switch to classic and back
   await page.click('#ft [data-ft="settings"]'); await page.waitForTimeout(300);
   await page.click('[data-ui-pick="classic"]'); await page.waitForTimeout(300);

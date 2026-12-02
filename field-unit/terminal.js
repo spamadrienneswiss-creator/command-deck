@@ -50,6 +50,7 @@ export function mount() {
     root.id = 'ft';
     document.body.insertBefore(root, A.$('#overlay'));
     root.addEventListener('click', onClick);
+    wireAlertKey(root);
     root.addEventListener('submit', onSubmit);
   }
 }
@@ -304,10 +305,19 @@ const H = {
       </section>
       <div class="fth-fill"></div>
       <div class="fth-keys">
-        <button type="button" class="fth-key" data-ft-say="status report">BRIEF</button><button type="button" class="fth-key" data-ft="agenda">AGENDA</button><button type="button" class="fth-key" data-ft="tasks">QUEUE</button><button type="button" class="fth-key" data-ft="notes">NOTES</button>
+        <button type="button" class="fth-key" data-ft-say="status report">BRIEF</button><button type="button" class="fth-key" data-ft="agenda">AGENDA</button><button type="button" class="fth-key" data-ft="tasks">QUEUE</button><button type="button" class="fth-key" data-ft="notes">NOTES</button>${H.alertKey()}
       </div>
       ${cmdForm('fth-cmd', 'command')}
     </section>`;
+  },
+
+  // v1.44: Send Alert (rings the Look Up app on another PC). Tap = send; hold = add a note.
+  alertKey() {
+    const st = A.alertState ? A.alertState() : { list: [] };
+    if (!st.list.length) return '';
+    const lab = st.label || 'ALERT';
+    const cls = st.label === 'SENT…' ? ' go' : st.label && !/NO ANSWER|NOT SENT/.test(st.label) ? ' ok' : st.label ? ' no' : '';
+    return `<button type="button" class="fth-key fth-alert${cls}" data-ft-alert aria-label="Send an alert to ${A.esc(st.list[0].name)}. Hold to add a note.">${A.esc(lab)}</button>`;
   },
 
   // Today in the middle; the coming week's events as points around it (nearer days on the
@@ -416,8 +426,22 @@ function onSubmit(e) {
   A.openComms();
   if (text) A.submitCommand(text);
 }
+// Send Alert key: a press under half a second sends; holding opens the note sheet.
+let alHold = null, alLong = false;
+function wireAlertKey(root) {
+  root.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('[data-ft-alert]')) return;
+    alLong = false;
+    clearTimeout(alHold);
+    alHold = setTimeout(() => { alLong = true; if (navigator.vibrate) navigator.vibrate(15); A.openAlertSheet(); }, 500);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => root.addEventListener(ev, () => clearTimeout(alHold), true));
+  root.addEventListener('contextmenu', (e) => { if (e.target.closest('[data-ft-alert]')) e.preventDefault(); });
+}
+
 function onClick(e) {
   const t = e.target;
+  if (t.closest('[data-ft-alert]')) { if (alLong) { alLong = false; return; } if (!A.S.deckId) { A.showPairing(); return; } A.alertNow(''); return; }
   const g = t.closest('[data-ft-go]');
   if (g) { go(g.dataset.ftGo); return; }
   const tb = t.closest('[data-ft-tab]');

@@ -51,7 +51,6 @@ contextBridge.exposeInMainWorld('deck', {
     set: (patch) => ipcRenderer.invoke('discord:set', patch),
     onState: (fn) => ipcRenderer.on('discord:state', (_e, st) => fn(st))
   },
-  openBrowser: () => ipcRenderer.invoke('deck:browser'),
   keys: (a) => ipcRenderer.invoke('deck:keys', a),
   tower: {
     word: (opts) => ipcRenderer.invoke('tower:word', opts),

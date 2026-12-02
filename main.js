@@ -427,11 +427,6 @@ app.on('second-instance', () => {
 const TU = require('./src/links');
 // The deck's Browser button (v1.36): the page from Settings › System › BROWSER BUTTON, else the
 // old dial's setting, else Google. Only http(s) addresses get through cleanUrl.
-ipcMain.handle('deck:browser', async () => {
-  const s = settings();
-  const url = TU.cleanUrl(s.browserUrl) || TU.cleanUrl((s.tower || {}).browserUrl) || 'https://www.google.com';
-  try { await shell.openExternal(url); return true; } catch { return false; }
-});
 // The deck's shortcut keys (v1.37): folders (or programs / sites) under Discord and Browser.
 // Saved in settings.deckKeys; cleaned with the dial's rules, so only real paths and http(s) open.
 const DECK_KEYS = 4;

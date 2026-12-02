@@ -15,7 +15,7 @@ import { DEFAULT_TYPES, TYPE_COLORS, weekStart, addDays, weekLabel, weekDays, ym
 
 const { $, $$, esc } = U;
 const deck = window.deck;
-const VERSION = 'v1.42.2';
+const VERSION = 'v1.43.0';
 
 const PRI = {
   high: { n: 3, color: 'var(--coral)', label: 'HIGH' },
@@ -2522,18 +2522,6 @@ function wireKeys() {
   renderKeys();
 }
 // The Browser button beside Discord (v1.36): opens the page set in Settings › System › BROWSER BUTTON.
-function wireBrowser() {
-  const b = $('#btnBrowse');
-  if (!b || !deck.openBrowser) { if (b) $('#bw').hidden = true; return; }
-  b.addEventListener('click', async () => {
-    sounds.click();
-    $('#bw').classList.add('go');
-    $('#bwLab').textContent = 'OPENING…';
-    const ok = await deck.openBrowser().catch(() => false);
-    if (!ok) toast("Couldn't open the browser.");
-    setTimeout(() => { $('#bw').classList.remove('go'); $('#bwLab').textContent = 'BROWSER'; }, 1200);
-  });
-}
 
 // ---------------------------------------------------------------- Send Alert (v1.42)
 // The bell rings the Look Up app on another PC (Nick's "doorbell for headphones").
@@ -3623,7 +3611,6 @@ async function start() {
   if (deck.onAway) deck.onAway((away) => { Motion.setAway(away); voicesAway(away); });
   wireTerm();
   wireDiscord();
-  wireBrowser();
   wireAlert();
   wireKeys();
   window.__discordState = (st) => renderDiscord(st); // test hook: tools/deck-shots.js shows the icon states

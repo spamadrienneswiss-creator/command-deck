@@ -95,15 +95,11 @@ The icons stay hidden until Discord is set up.
 
 ### Shortcut keys
 
-Up to four folder buttons sit in a row under Discord and Browser in the Ship Computer panel. Tap one to open that folder in File Explorer, so nothing needs to live on your desktop. Set them in **Settings › System › SHORTCUT KEYS** (+ PICK A FOLDER; ✕ removes one). On the Edge they're the same finger size as the keys above them.
-
-### The Browser button
-
-A globe button sits beside the Discord icons in the Ship Computer panel (in every theme). Tap it to open your browser. **Settings › System › BROWSER BUTTON OPENS** picks the page; empty means Google.
+Up to four folder buttons sit in a row under the Discord icons in the Ship Computer panel. Tap one to open that folder in File Explorer, so nothing needs to live on your desktop. Set them in **Settings › System › SHORTCUT KEYS** (+ PICK A FOLDER; ✕ removes one). On the Edge they're the same finger size as the keys above them.
 
 ### Send Alert (Look Up on another PC)
 
-A bell sits beside Browser in the Ship Computer panel once a **Look Up** app is paired. Tap it and a pop-up lands on top of everything on that PC, with a chime and a soft dim behind it: *Look up! Nick is trying to get your attention*, plus **Coming!**, **Give me 5**, **Busy** or *Just dismiss*. The answer comes back to the deck as a toast and in the log, and the bell's label shows it (SENT… → COMING!). No answer after three minutes shows NO ANSWER YET.
+A bell sits beside the Discord icons in the Ship Computer panel once a **Look Up** app is paired. Tap it and a pop-up lands on top of everything on that PC, with a chime and a soft dim behind it: *Look up! Nick is trying to get your attention*, plus **Coming!**, **Give me 5**, **Busy** or *Just dismiss*. The answer comes back to the deck as a toast and in the log, and the bell's label shows it (SENT… → COMING!). No answer after three minutes shows NO ANSWER YET.
 
 - **Add a note:** right-click (or press and hold) the bell for a box with a line of text and quick picks (Come look at this, Dinner's ready, Phone call for you, Can you help?).
 - **From anywhere:** **Ctrl + Alt + L** sends one, so a Stream Deck or Galleon key can do it with a Hotkey action.

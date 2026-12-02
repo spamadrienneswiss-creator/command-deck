@@ -1082,7 +1082,6 @@ export function openSettings(welcome = false) {
         <div class="f-hint" id="synthHint" data-neural ${draft.voiceEngine === 'neural' ? '' : 'hidden'}></div>
 
         <div class="sys-h">BUTTONS ON THE DECK</div>
-        <div class="sys-row"><label class="f-label" for="sBrowserUrl">BROWSER BUTTON OPENS</label><input id="sBrowserUrl" class="in" maxlength="300" value="${esc(draft.browserUrl || (draft.tower || {}).browserUrl || '')}" placeholder="google.com" spellcheck="false"></div>
         <div class="sys-row"><span class="f-label">SHORTCUT KEYS</span><div class="sys-keys" id="sKeys"></div><button type="button" class="btn line" id="sKeyAdd">+ ADD FOLDER</button></div>
         <div class="sys-row sys-top"><span class="f-label">DISCORD</span><div class="sys-dc">
           <div class="inline" style="flex:none;gap:8px;align-items:center"><span class="f-hint" id="dcStatus" style="margin:0;flex:1"></span><button type="button" class="btn line" id="dcForget">FORGET</button></div>
@@ -1513,7 +1512,6 @@ export function openSettings(welcome = false) {
       slider('#sStrength', 'voiceFxStrength', (v) => v);
       slider('#sHumor', 'humor', (v) => v);
       wireSwitch($('#swAuto', body), (on) => { draft.autoStart = on; });
-      $('#sBrowserUrl', body).addEventListener('input', (e) => { draft.browserUrl = e.target.value.trim(); });
       const paintKeys = () => {
         const keys = Array.isArray(draft.deckKeys) ? draft.deckKeys : [];
         $('#sKeys', body).innerHTML = keys.length ? keys.map((k) => `<span class="sys-chip" title="${esc(k.target)}">${esc(k.name)}<button type="button" data-key-x="${esc(k.id)}" aria-label="Remove ${esc(k.name)}">✕</button></span>`).join('') : '<span class="f-hint" style="margin:0">None yet. Up to four folders.</span>';

@@ -25,7 +25,9 @@ const F = {
   unsubs: [],
   relay: null,
   roster: null, // schedule links
-  adopted: null // joined consoles: settings that follow the main console
+  adopted: null, // joined consoles: settings that follow the main console
+  sent: new Map(), // Send Alert (v1.42): alert id -> replies already shown
+  alertCbs: new Set()
 };
 
 // Settings a joined console takes from the main console (each computer keeps its own look).
@@ -67,7 +69,8 @@ export function state() {
     error: F.error,
     role: role(),
     devices: F.members.filter((m) => m.id !== F.uid).map((m) => ({ ...m, console: m.kind === 'desktop', alerts: F.pushSubs.some((p) => p.id === m.id) })),
-    phones: F.members.filter((m) => m.id !== F.uid && m.kind !== 'desktop').length,
+    phones: F.members.filter((m) => m.id !== F.uid && m.kind !== 'desktop' && m.kind !== 'lookup' && m.kind !== 'claude').length,
+    lookups: lookups(),
     consoles: F.members.filter((m) => m.id !== F.uid && m.kind === 'desktop').length,
     pairing: F.pairing && F.pairing.expires > Date.now() ? F.pairing : null,
     pushReady: F.pushSubs.length,
@@ -191,6 +194,21 @@ function startSync(deckId) {
     }
     emit();
   }, (e) => { if (role() === 'joined' && /permission/i.test((e && (e.code || e.message)) || '')) setStatus('error', friendlyError(e)); }));
+
+  // Send Alert (v1.42): replies from Look Up on the other PCs land on the alerts this deck sent.
+  F.unsubs.push(fb.onSnapshot(fb.collection(F.fire.db, 'decks', deckId, 'alerts'), (snap) => {
+    snap.forEach((d) => {
+      const a = d.data();
+      if (!a || !F.sent.has(d.id)) return;
+      const seen = F.sent.get(d.id);
+      Object.entries(a.replies || {}).forEach(([uid, r]) => {
+        if (!r || seen.has(uid)) return;
+        seen.add(uid);
+        F.alertCbs.forEach((fn) => { try { fn({ alert: a, reply: r, uid }); } catch (e) { console.error(e); } });
+      });
+    });
+  }, () => {}));
+  pruneAlerts(deckId).catch(() => {});
 
   F.unsubs.push(fb.onSnapshot(fb.collection(F.fire.db, 'decks', deckId, 'push'), (snap) => {
     F.pushSubs = [];
@@ -383,6 +401,36 @@ export async function unpair(uid) {
   const deckId = F.hooks.getSettings().fieldUnit.deckId;
   await fb.deleteDoc(fb.doc(F.fire.db, 'decks', deckId, 'push', uid)).catch(() => {});
   await fb.deleteDoc(fb.doc(F.fire.db, 'decks', deckId, 'members', uid));
+}
+
+// ---------------------------------------------------------------- Send Alert (v1.42)
+// The deck rings every paired Look Up app (a small tray app on another Windows PC).
+// decks/{id}/alerts/{alertId} = { id, from, note, at, replies: { [uid]: { text, name, at } } }
+export function lookups() {
+  const now = Date.now();
+  return F.members.filter((m) => m.kind === 'lookup').map((m) => ({
+    id: m.id, name: m.name || 'Look Up', seen: m.seen || 0,
+    online: !!m.seen && now - m.seen < 6 * 60000,
+    quietUntil: m.quietUntil && m.quietUntil > now ? m.quietUntil : 0
+  }));
+}
+export function onAlertReply(fn) { F.alertCbs.add(fn); return () => F.alertCbs.delete(fn); }
+export async function sendAlert(note = '') {
+  if (!F.sync) throw new Error(F.status === 'error' ? 'The uplink is down, so the alert can\'t go out. Check the internet connection.' : 'Still connecting. Try again in a moment.');
+  if (!lookups().length) throw new Error('No Look Up app is paired yet. Pair one in Settings › Field Unit.');
+  const s = F.hooks.getSettings();
+  const id = makeId('al_');
+  const alert = { id, from: s.operatorName || 'Command Deck', note: String(note || '').trim().slice(0, 80), at: Date.now(), replies: {} };
+  F.sent.set(id, new Set());
+  await fb.setDoc(fb.doc(F.fire.db, 'decks', s.fieldUnit.deckId, 'alerts', id), alert);
+  return alert;
+}
+async function pruneAlerts(deckId) {
+  if (role() === 'joined') return;
+  const snap = await fb.getDocs(fb.collection(F.fire.db, 'decks', deckId, 'alerts'));
+  const old = [];
+  snap.forEach((d) => { const a = d.data(); if (!a || !a.at || Date.now() - a.at > 24 * 3600e3) old.push(d.ref); });
+  await Promise.all(old.map((r) => fb.deleteDoc(r).catch(() => {})));
 }
 
 // ---------------------------------------------------------------- relays

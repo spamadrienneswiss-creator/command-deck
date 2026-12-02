@@ -2363,3 +2363,31 @@ body[data-theme="calibration"][data-layout="edge"] .tk-box { width: 24px; height
 /* The overdue alert in the theme's own orange. */
 body.red-alert[data-theme="calibration"] .alert-edge { box-shadow: inset 0 0 0 5px #F2682A, inset 0 0 0 7px rgba(242, 104, 42, 0.45), inset 0 0 110px rgba(242, 104, 42, 0.32); }
 body[data-theme="calibration"] .alert-edge::after { background: rgba(242, 104, 42, 0.08); box-shadow: inset 0 0 0 9px #F2682A, inset 0 0 200px rgba(242, 104, 42, 0.6); }
+
+/* ================================================================ SEND ALERT (v1.42)
+   The bell beside Browser rings the Look Up app on another PC; right-click / long-press adds a note. */
+.cmp-keys .bw:not([hidden]) + .sa:not([hidden]) { padding-left: 0; }
+.sa .dv-ic { color: var(--coral); box-shadow: inset 0 0 0 1.5px rgba(var(--coral-rgb, 255, 122, 107), 0.6); }
+.sa.go .dv-ic { background: var(--amber); color: var(--panel-solid); box-shadow: none; }
+.sa.go .dv-ic svg { animation: saRing 0.5s ease-in-out 3; transform-origin: 50% 15%; }
+.sa.go .dv-lab { color: var(--amber); }
+.sa.ok .dv-ic { background: var(--lime, #6EE7B7); color: var(--panel-solid); box-shadow: none; }
+.sa.ok .dv-lab { color: var(--lime, #6EE7B7); }
+.sa.no .dv-lab { color: var(--coral); }
+@keyframes saRing { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-16deg); } 75% { transform: rotate(16deg); } }
+body.motion-still .sa.go .dv-ic svg { animation: none; }
+.sa-pop { position: fixed; z-index: 60; width: 340px; padding: 14px; box-sizing: border-box; background: var(--modal-bg, rgba(14, 12, 22, 0.98)); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-3, rgba(168, 160, 200, 0.35)), 0 18px 40px rgba(0, 0, 0, 0.45); border-radius: 4px; }
+.sa-pop[hidden] { display: none; }
+.sa-head { display: flex; justify-content: space-between; align-items: center; font: 600 11px/1 var(--mono); letter-spacing: 0.16em; color: var(--muted); }
+.sa-x { background: none; border: 0; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; padding: 2px 4px; }
+.sa-row { display: flex; gap: 8px; margin-top: 10px; }
+.sa-row input { flex: 1; min-width: 0; background: rgba(0, 0, 0, 0.25); border: 1px solid var(--line-2); color: var(--text-hi); font: 500 14px var(--display); padding: 9px 10px; border-radius: 3px; outline: none; }
+.sa-row input:focus { border-color: var(--amber); }
+.sa-send { font: 600 12px/1 var(--mono); letter-spacing: 0.14em; padding: 0 14px; border: 0; border-radius: 3px; background: var(--coral); color: var(--panel-solid); cursor: pointer; }
+.sa-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.sa-chip { font: 500 12px var(--display); padding: 6px 9px; border: 0; border-radius: 2px; background: rgba(var(--ink-rgb, 168, 160, 200), 0.12); color: var(--text); cursor: pointer; }
+.sa-chip:hover { background: rgba(var(--ink-rgb, 168, 160, 200), 0.22); }
+.sa-st { margin-top: 10px; font: 500 12px/1.4 var(--display); color: var(--muted); min-height: 1em; }
+[data-layout="edge"] .sa-pop { width: 420px; }
+[data-layout="edge"] .sa-row input { font-size: 17px; padding: 12px; }
+[data-layout="edge"] .sa-chip { font-size: 15px; padding: 10px 12px; }

@@ -15,7 +15,7 @@ import { DEFAULT_TYPES, TYPE_COLORS, weekStart, addDays, weekLabel, weekDays, ym
 
 const { $, $$, esc } = U;
 const deck = window.deck;
-const VERSION = 'v1.41.0';
+const VERSION = 'v1.42.0';
 
 const PRI = {
   high: { n: 3, color: 'var(--coral)', label: 'HIGH' },
@@ -1798,9 +1798,11 @@ async function handleCommand(text, { fromVoice = false, noEdit = false, skipLog 
   // Voice commands get a spoken confirmation, so their chimes stay silent.
   if (fromVoice) sounds.setSuppressed(true);
   try {
-  const dcmd = discordCommand(text);
-  const mcmd = !dcmd && meetingCommand(text);
-  if (dcmd) { r = { intent: 'discord' }; ({ reply, kind } = await discordDo(dcmd)); }
+  const acmd = alertCommand(text);
+  const dcmd = !acmd && discordCommand(text);
+  const mcmd = !acmd && !dcmd && meetingCommand(text);
+  if (acmd) { r = { intent: 'alert' }; ({ reply, kind } = await sendAlertNow(acmd.note, true)); }
+  else if (dcmd) { r = { intent: 'discord' }; ({ reply, kind } = await discordDo(dcmd)); }
   else if (mcmd) { r = { intent: 'meeting' }; ({ reply, kind } = await meetingDo(mcmd)); }
   else switch (r.intent) {
     case 'add-task': {
@@ -2531,6 +2533,113 @@ function wireBrowser() {
     if (!ok) toast("Couldn't open the browser.");
     setTimeout(() => { $('#bw').classList.remove('go'); $('#bwLab').textContent = 'BROWSER'; }, 1200);
   });
+}
+
+// ---------------------------------------------------------------- Send Alert (v1.42)
+// The bell rings the Look Up app on another PC (Nick's "doorbell for headphones").
+// Click = send now; right-click or long-press = add a note. Ctrl + Alt + L sends from anywhere.
+const ALERT_CHIPS = ['Come look at this', "Dinner's ready", 'Phone call for you', 'Can you help?'];
+const SA = { waiting: null, timer: null, labTimer: null };
+function alertTarget() {
+  const l = FU.lookups ? FU.lookups() : [];
+  return { list: l, name: l.length === 1 ? l[0].name : l.length ? `${l.length} PCs` : '' };
+}
+function renderAlertKey() {
+  const box = $('#sa');
+  if (!box) return;
+  const { list } = alertTarget();
+  box.hidden = !list.length;
+}
+function setAlertLab(text, cls, ms) {
+  const box = $('#sa');
+  if (!box) return;
+  clearTimeout(SA.labTimer);
+  box.classList.remove('go', 'ok', 'no');
+  if (cls) box.classList.add(cls);
+  $('#saLab').textContent = text;
+  if (ms) SA.labTimer = setTimeout(() => setAlertLab('SEND ALERT', null), ms);
+}
+function alertStatus(text) { const st = $('#saSt'); if (st) st.textContent = text || ''; }
+async function sendAlertNow(note = '', typed = false) {
+  const { list, name } = alertTarget();
+  try {
+    sounds.click();
+    await FU.sendAlert(note);
+  } catch (e) {
+    toast(e.message, 4000);
+    setAlertLab('NOT SENT', 'no', 4000);
+    return { reply: e.message, kind: 'err' };
+  }
+  setAlertLab('SENT…', 'go');
+  const off = list.filter((d) => !d.online);
+  const quiet = list.filter((d) => d.quietUntil);
+  let line = `Alert sent to ${name}${note ? `: "${note}"` : ''}.`;
+  if (quiet.length) line += ` ${quiet[0].name} is on quiet until ${U.fmtTimeShort(new Date(quiet[0].quietUntil), S.settings.clock24)}; it shows then.`;
+  else if (off.length === list.length) line += ` ${name} looks offline; it pops up once that PC is back.`;
+  alertStatus(line);
+  if (!typed) pushLog('c', line);
+  clearTimeout(SA.timer);
+  SA.timer = setTimeout(() => setAlertLab('NO ANSWER YET', 'no', 8000), 3 * 60000);
+  return { reply: line, kind: 'ok' };
+}
+function onAlertReply({ reply }) {
+  clearTimeout(SA.timer);
+  const who = reply.name || 'Look Up';
+  const at = reply.at ? U.fmtTimeShort(new Date(reply.at), S.settings.clock24) : '';
+  const text = reply.text || 'Seen';
+  setAlertLab(text.toUpperCase().slice(0, 14), 'ok', 90000);
+  const line = `${who}: ${text}${at ? ` · ${at}` : ''}`;
+  alertStatus(line);
+  toast(line, 6000);
+  pushLog('ok', line);
+  sounds.reminder();
+}
+function openAlertPop() {
+  const pop = $('#saPop'), btn = $('#btnAlert');
+  if (!pop || !btn) return;
+  const { name } = alertTarget();
+  $('#saTo').textContent = `SEND ALERT${name ? ` · ${name.toUpperCase()}` : ''}`;
+  $('#saChips').innerHTML = ALERT_CHIPS.map((c) => `<button type="button" class="sa-chip">${esc(c)}</button>`).join('');
+  pop.hidden = false;
+  const r = btn.getBoundingClientRect();
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  const left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8);
+  const top = r.top - h - 12 > 8 ? r.top - h - 12 : Math.min(innerHeight - h - 8, r.bottom + 12);
+  pop.style.left = `${left}px`;
+  pop.style.top = `${top}px`;
+  setTimeout(() => $('#saNote').focus(), 30);
+}
+function closeAlertPop() { const pop = $('#saPop'); if (pop) pop.hidden = true; }
+function wireAlert() {
+  const btn = $('#btnAlert');
+  if (!btn || !FU.sendAlert) return;
+  let press = null, long = false;
+  btn.addEventListener('pointerdown', () => { long = false; clearTimeout(press); press = setTimeout(() => { long = true; openAlertPop(); }, 550); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => btn.addEventListener(ev, () => clearTimeout(press)));
+  btn.addEventListener('click', () => { if (long) { long = false; return; } sendAlertNow(''); });
+  btn.addEventListener('contextmenu', (e) => { e.preventDefault(); clearTimeout(press); openAlertPop(); });
+  const send = () => { const v = $('#saNote').value.trim(); sendAlertNow(v); $('#saNote').value = ''; };
+  $('#saSend').addEventListener('click', send);
+  $('#saNote').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } if (e.key === 'Escape') closeAlertPop(); });
+  $('#saChips').addEventListener('click', (e) => { const c = e.target.closest('.sa-chip'); if (c) sendAlertNow(c.textContent); });
+  $('#saClose').addEventListener('click', closeAlertPop);
+  document.addEventListener('pointerdown', (e) => { const pop = $('#saPop'); if (pop && !pop.hidden && !pop.contains(e.target) && !btn.contains(e.target)) closeAlertPop(); });
+  if (FU.onAlertReply) FU.onAlertReply(onAlertReply);
+  if (deck.onAlertQuick) deck.onAlertQuick(() => sendAlertNow(''));
+  FU.onChange(renderAlertKey);
+  renderAlertKey();
+}
+// Typed: "send alert", "send alert dinner's ready", "alert adrienne come look", "ring adrienne".
+function alertCommand(text) {
+  const t = String(text || '').trim().replace(/[.!]+$/, '');
+  let m = /^send (?:an? )?alert(?:\s+to\s+\S+)?(?:\s*[:,-]?\s*(.*))?$/i.exec(t);
+  if (m) return { note: stripName((m[1] || '').trim()) };
+  m = /^(?:alert|ring|ping|nudge)\s+(\S+)(?:\s*[:,-]?\s*(.*))?$/i.exec(t);
+  if (!m) return null;
+  const who = m[1].toLowerCase().replace(/'s$/, '');
+  if (!alertTarget().list.some((d) => d.name.toLowerCase().split(/[\s'’]/)[0] === who)) return null;
+  return { note: (m[2] || '').trim().replace(/^["']|["']$/g, '') };
+  function stripName(n) { return n.replace(/^["']|["']$/g, ''); }
 }
 
 // ---------------------------------------------------------------- timers & alarms
@@ -3515,6 +3624,7 @@ async function start() {
   wireTerm();
   wireDiscord();
   wireBrowser();
+  wireAlert();
   wireKeys();
   window.__discordState = (st) => renderDiscord(st); // test hook: tools/deck-shots.js shows the icon states
   window.__termSend = (t) => { openTerm(); return respond(t, deckSink); }; // test hooks: tools/deck-shots.js types into the terminals

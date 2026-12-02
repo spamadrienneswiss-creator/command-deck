@@ -58,5 +58,6 @@ contextBridge.exposeInMainWorld('deck', {
     lookup: (opts) => ipcRenderer.invoke('tower:lookup', opts)
   },
   onTermOpen: (fn) => ipcRenderer.on('term:open', () => fn()),
+  onAlertQuick: (fn) => ipcRenderer.on('alert:quick', () => fn()),
   onSettingsChanged: (fn) => ipcRenderer.on('deck:settings-changed', (_e, s) => fn(s))
 });

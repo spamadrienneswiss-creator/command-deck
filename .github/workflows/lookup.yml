@@ -1,0 +1,62 @@
+# Builds the Look Up app (the pop-up for another PC that Command Deck's Send Alert rings)
+# and publishes its installer as a GitHub Release tagged look-up-vX.Y.Z, whenever lookup/package.json
+# gets a version that isn't released yet. It's never marked "latest", so Command Deck's own
+# updater keeps finding the deck's releases.
+name: Look Up
+
+on:
+  push:
+    branches: [main]
+    paths: ['lookup/**', 'shared/core.js', 'shared/sync.js', 'scripts/build-lookup.js', '.github/workflows/lookup.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - id: v
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="look-up-v$(node -p "require('./lookup/package.json').version")"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "new=false" >> "$GITHUB_OUTPUT"; echo "$tag already released."; else echo "new=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.v.outputs.new == 'true'
+        run: npm ci
+        env:
+          ONNXRUNTIME_NODE_INSTALL_CUDA: skip
+      - if: steps.v.outputs.new == 'true'
+        name: Test and build the installer
+        shell: bash
+        run: |
+          set -o pipefail
+          node test/lookup-test.mjs
+          node scripts/build-lookup.js
+          ev=$(node -p "require('./node_modules/electron/package.json').version")
+          if ! npx electron-builder --projectDir lookup --win nsis --publish never -c.electronVersion="$ev" 2>&1 | tee build.log; then
+            msg=$(tail -n 40 build.log | sed 's/\x1b\[[0-9;]*m//g' | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')
+            echo "::error title=Look Up build failed::$msg"; exit 1
+          fi
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - if: steps.v.outputs.new == 'true'
+        name: Publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.v.outputs.tag }}
+        run: |
+          set -e
+          ls -la lookup/release
+          gh release create "$TAG" lookup/release/*.exe --title "Look Up ${TAG#look-up-}" --target "$GITHUB_SHA" --latest=false \
+            --notes "Look Up: the pop-up for another PC. Command Deck's Send Alert rings it. Run the installer, then pair it with the code from Command Deck (Settings › Field Unit › SHOW PAIRING CODE)."

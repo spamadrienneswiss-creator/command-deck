@@ -593,6 +593,10 @@ app.whenReady().then(() => {
     win.focus();
     win.webContents.send('term:open');
   });
+  // Ctrl + Alt + L: Send Alert from any app (rings the Look Up app on the other PC; v1.42).
+  globalShortcut.register('Control+Alt+L', () => {
+    if (win && !win.isDestroyed()) win.webContents.send('alert:quick');
+  });
 });
 
 app.on('before-quit', () => {

@@ -101,6 +101,17 @@ Up to four folder buttons sit in a row under Discord and Browser in the Ship Com
 
 A globe button sits beside the Discord icons in the Ship Computer panel (in every theme). Tap it to open your browser. **Settings › System › BROWSER BUTTON OPENS** picks the page; empty means Google.
 
+### Send Alert (Look Up on another PC)
+
+A bell sits beside Browser in the Ship Computer panel once a **Look Up** app is paired. Tap it and a pop-up lands on top of everything on that PC, with a chime and a soft dim behind it: *Look up! Nick is trying to get your attention*, plus **Coming!**, **Give me 5**, **Busy** or *Just dismiss*. The answer comes back to the deck as a toast and in the log, and the bell's label shows it (SENT… → COMING!). No answer after three minutes shows NO ANSWER YET.
+
+- **Add a note:** right-click (or press and hold) the bell for a box with a line of text and quick picks (Come look at this, Dinner's ready, Phone call for you, Can you help?).
+- **From anywhere:** **Ctrl + Alt + L** sends one, so a Stream Deck or Galleon key can do it with a Hotkey action.
+- **Typed:** *"send alert"*, *"send alert dinner's ready"*, or *"alert adrienne come look"* in the terminal.
+- **Quiet for 1 hour** (in Look Up's tray menu) holds alerts until it ends; the deck says so when you send one.
+
+**Setting up Look Up on the other PC:** download *Look-Up-Setup* from the newest **Look Up** release on this project's GitHub Releases page, run it, then type the code from **Settings › Field Unit › SHOW PAIRING CODE** and the PC's name. It lives in the tray (the eye by the clock) and starts with Windows. Its tray menu has the chime (Soft bell, Chirp, Doorbell, No sound), volume, dimming, quiet hour, a test pop-up and Unpair. On the deck it shows in Paired Devices as *Look Up app · online*, where UNPAIR removes it.
+
 ### The terminal (type to the ship computer)
 
 Listening is switched off for now (v1.27): you type, and the deck answers, out loud too if you like.

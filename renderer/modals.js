@@ -1180,7 +1180,7 @@ export function openSettings(welcome = false) {
       const left = pairing ? Math.max(0, Math.round((pairing.expires - Date.now()) / 1000)) : 0;
       const devices = fu.devices.length ? fu.devices.map((d) => `
           <div class="row-item dev">
-            <div><div class="dev-name">${esc(d.name || (d.console ? 'Command Deck' : 'Field Unit'))}</div><div class="f-hint">${d.console ? `Console · joined ${d.joinedAt ? esc(new Date(d.joinedAt).toLocaleDateString()) : ''}` : d.kind === 'claude' ? `Claude connector · paired ${d.joinedAt ? esc(new Date(d.joinedAt).toLocaleDateString()) : ''}` : `Paired ${d.joinedAt ? esc(new Date(d.joinedAt).toLocaleDateString()) : ''} · alerts ${d.alerts ? '<span class="ok-t">on</span>' : 'off'}`}</div></div>
+            <div><div class="dev-name">${esc(d.name || (d.console ? 'Command Deck' : 'Field Unit'))}</div><div class="f-hint">${d.console ? `Console · joined ${d.joinedAt ? esc(new Date(d.joinedAt).toLocaleDateString()) : ''}` : d.kind === 'claude' ? `Claude connector · paired ${d.joinedAt ? esc(new Date(d.joinedAt).toLocaleDateString()) : ''}` : d.kind === 'lookup' ? `Look Up app · ${d.quietUntil && d.quietUntil > Date.now() ? 'quiet for now' : d.seen && Date.now() - d.seen < 360000 ? 'online' : 'offline'} · paired ${d.joinedAt ? esc(new Date(d.joinedAt).toLocaleDateString()) : ''}` : `Paired ${d.joinedAt ? esc(new Date(d.joinedAt).toLocaleDateString()) : ''} · alerts ${d.alerts ? '<span class="ok-t">on</span>' : 'off'}`}</div></div>
             <button type="button" class="btn danger" data-unpair="${esc(d.id)}" data-console="${d.console ? '1' : ''}">${d.console ? 'REMOVE' : 'UNPAIR'}</button>
           </div>`).join('') : '<div class="f-hint">No phones paired yet.</div>';
       return `

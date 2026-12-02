@@ -1,0 +1,18 @@
+{
+  "name": "command-deck-look-up",
+  "productName": "Look Up",
+  "version": "1.0.0",
+  "description": "Pops up on this PC when Command Deck sends an alert.",
+  "main": "main.js",
+  "author": "Nick",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "build": {
+    "appId": "com.commanddeck.lookup",
+    "productName": "Look Up",
+    "directories": { "output": "release", "buildResources": "build" },
+    "files": ["main.js", "preload.js", "app/**/*", "build/tray*.png", "package.json"],
+    "win": { "target": "nsis", "icon": "build/icon.png", "artifactName": "Look-Up-Setup-${version}.${ext}" },
+    "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": true, "deleteAppDataOnUninstall": false, "shortcutName": "Look Up" }
+  }
+}

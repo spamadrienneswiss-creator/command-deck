@@ -71,6 +71,13 @@
     <g fill="none" stroke="#F2682A" stroke-width="2"><g transform="translate(80 80)"><path d="M-14 0H14M0 -14V14"/><circle r="7"/></g><g transform="translate(2480 80)"><path d="M-14 0H14M0 -14V14"/><circle r="7"/></g><g transform="translate(80 640)"><path d="M-14 0H14M0 -14V14"/><circle r="7"/></g><g transform="translate(2480 640)"><path d="M-14 0H14M0 -14V14"/><circle r="7"/></g><g transform="translate(1780 120)"><path d="M-14 0H14M0 -14V14"/><circle r="7"/></g><g transform="translate(560 620)"><path d="M-14 0H14M0 -14V14"/><circle r="7"/></g></g>
     <text x="1560" y="640" fill="none" stroke="#8E959C" stroke-width="1.5" stroke-opacity=".55" style="font: 700 330px 'Rajdhani', sans-serif; letter-spacing: -0.02em">C-01</text>
   </svg>
+  <!-- v1.42: Send Alert note box (right-click / long-press the bell) -->
+  <div class="sa-pop" id="saPop" hidden role="dialog" aria-label="Send an alert">
+    <div class="sa-head"><span id="saTo">SEND ALERT</span><button type="button" class="sa-x" id="saClose" aria-label="Close">×</button></div>
+    <div class="sa-row"><input id="saNote" maxlength="80" placeholder="Add a note (optional)" autocomplete="off" spellcheck="true"><button type="button" class="sa-send" id="saSend">SEND</button></div>
+    <div class="sa-chips" id="saChips"></div>
+    <div class="sa-st" id="saSt"></div>
+  </div>
   <div class="alert-edge" aria-hidden="true"></div>
   <div class="alert-strip" id="alertStrip" role="alert" hidden></div>
 
@@ -263,6 +270,13 @@
                 <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><ellipse cx="9" cy="9" rx="3" ry="7" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M2 9 H16 M3.2 5 H14.8 M3.2 13 H14.8" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>
               </button>
               <span class="dv-lab" id="bwLab">BROWSER</span>
+            </div>
+            <!-- v1.42: Send Alert rings the Look Up app on another PC (shown once one is paired) -->
+            <div class="bw sa" id="sa" hidden>
+              <button type="button" class="dv-ic" id="btnAlert" aria-label="Send an alert" title="Send an alert · right-click to add a note">
+                <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M13.5 6.5a4.5 4.5 0 0 0-9 0c0 5-2 6.5-2 6.5h13s-2-1.5-2-6.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10.3 15.5a1.5 1.5 0 0 1-2.6 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </button>
+              <span class="dv-lab" id="saLab">SEND ALERT</span>
             </div>
             </div>
             <!-- v1.37: folder shortcut keys (Settings › System › SHORTCUT KEYS), a second row under Discord / Browser -->

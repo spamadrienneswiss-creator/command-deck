@@ -10,3 +10,6 @@ field-unit/version.json
 *-debug.log
 tools/out/
 tools/ui-tests/out/
+# Look Up app: copied from shared/ by scripts/build-lookup.js; installer output
+lookup/app/lib/
+lookup/release/

@@ -1,0 +1,51 @@
+/* Look Up: pop-up card, screen shade and the pairing window. */
+:root { --ink: #1c1a26; --mute: #6b6880; --coral: #FF5E7E; --peach: #FF9A7B; font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+button { font: inherit; }
+
+body.shade { background: rgba(10, 12, 30, 0.38); animation: fade 0.4s ease-out; }
+@keyframes fade { from { opacity: 0; } }
+
+body.popup { background: transparent; display: grid; place-items: center; overflow: hidden; user-select: none; }
+.pop { position: relative; width: 430px; padding: 28px 28px 18px; border-radius: 16px; background: rgba(252, 251, 255, 0.98); color: var(--ink);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(0, 0, 0, 0.06); text-align: center; opacity: 0; transform: scale(0.85);
+  transition: opacity 0.25s, transform 0.25s ease-in; }
+body.in .pop { opacity: 1; transform: none; transition: opacity 0.3s, transform 0.45s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.pulse { position: relative; width: 86px; height: 86px; margin: 0 auto; }
+.pulse span { position: absolute; inset: 0; border-radius: 50%; background: #FF7A6B; opacity: 0.25; animation: pl 1.6s ease-out infinite; }
+.pulse span:nth-child(2) { animation-delay: 0.5s; }
+.pulse b { position: absolute; inset: 14px; border-radius: 50%; background: linear-gradient(135deg, var(--peach), var(--coral)); display: grid; place-items: center; box-shadow: 0 8px 20px rgba(255, 94, 126, 0.45); }
+.pulse svg, .mark svg { width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes pl { 0% { transform: scale(0.7); opacity: 0.5; } 100% { transform: scale(1.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pulse span { animation: none; opacity: 0.15; } }
+.pop h2 { margin: 16px 0 4px; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; }
+.who { font-size: 15px; color: var(--mute); }
+.note { margin: 16px auto 0; display: inline-block; max-width: 100%; padding: 10px 16px; border-radius: 12px; background: #FFF1EE; color: #B5384F; font-size: 17px; font-weight: 500; overflow-wrap: anywhere; }
+.note[hidden] { display: none; }
+.acts { display: flex; gap: 8px; margin-top: 20px; }
+.acts button { flex: 1; font-size: 14px; font-weight: 600; padding: 12px 0; border-radius: 10px; border: 1px solid #e4e2ee; background: #fff; color: var(--ink); cursor: pointer; }
+.acts button.pri { background: linear-gradient(135deg, #FF8A6B, var(--coral)); color: #fff; border: 0; box-shadow: 0 8px 18px rgba(255, 94, 126, 0.35); }
+.acts button:hover { filter: brightness(0.96); }
+.acts button:focus-visible, .ok:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+.ok { margin-top: 10px; background: none; border: 0; font-size: 13px; font-weight: 500; color: #8a879c; cursor: pointer; padding: 6px 10px; }
+.time { position: absolute; right: 16px; top: 14px; font-size: 11px; font-weight: 500; color: #a5a2b6; }
+
+body.pair { background: #1d1b26; color: #eee; padding: 28px 32px; font-size: 14px; }
+.mark { width: 52px; height: 52px; border-radius: 14px; background: linear-gradient(135deg, var(--peach), var(--coral)); display: grid; place-items: center; }
+.mark svg { width: 26px; height: 26px; }
+.pair h1 { font-size: 21px; margin: 16px 0 6px; font-weight: 600; }
+.pair p { color: #a9a6b8; margin: 0 0 18px; line-height: 1.45; }
+.pair p b { color: #ddd; font-weight: 600; }
+.pair input { width: 100%; padding: 11px 12px; border-radius: 8px; border: 1px solid #3a3746; background: #15131c; color: #fff; font-size: 15px; outline: none; }
+.pair input:focus { border-color: var(--coral); }
+#code { font: 600 30px/1 'Cascadia Mono', Consolas, monospace; letter-spacing: 0.32em; text-align: center; padding: 14px 0 14px 0.32em; text-transform: uppercase; }
+.pair label { display: block; margin-top: 14px; color: #a9a6b8; font-size: 12px; }
+.pair label input { margin-top: 6px; }
+.pair details { margin-top: 12px; color: #8a879c; font-size: 12px; }
+.pair details input { margin-top: 6px; font-size: 13px; }
+#go { width: 100%; margin-top: 18px; padding: 12px; border: 0; border-radius: 9px; background: linear-gradient(135deg, #FF8A6B, var(--coral)); color: #fff; font-weight: 600; font-size: 15px; cursor: pointer; }
+#go:disabled { opacity: 0.6; }
+#msg { margin-top: 12px; min-height: 1.4em; color: #a9a6b8; }
+#msg.bad { color: #ff9a8a; }
+#msg.good { color: #7ee2b0; }

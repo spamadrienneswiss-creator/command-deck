@@ -99,6 +99,10 @@ The terminal is keyboard-only. Everything you'd have said works typed:
 
 ---
 
+### Pair a Look Up app (another PC)
+
+Look Up is a small tray app for another Windows PC; Command Deck's Send Alert bell pops it up. Install *Look-Up-Setup* from the newest **Look Up** release on GitHub, then enter the same 6-character code a phone uses (Settings › Field Unit › SHOW PAIRING CODE). Like a phone, a paired Look Up can see the deck's data, so pair only PCs in your home.
+
 ## Everyday notes
 
 - **Swipe a task left** for Snooze, Done and Delete. Tap a task to edit everything.

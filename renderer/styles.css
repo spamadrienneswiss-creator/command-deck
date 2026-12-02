@@ -2391,3 +2391,8 @@ body.motion-still .sa.go .dv-ic svg { animation: none; }
 [data-layout="edge"] .sa-pop { width: 420px; }
 [data-layout="edge"] .sa-row input { font-size: 17px; padding: 12px; }
 [data-layout="edge"] .sa-chip { font-size: 15px; padding: 10px 12px; }
+
+/* v1.42.1: rows in Settings › System keep their full height (the briefing row was squeezed into UPDATES) */
+.sys-row, .sys-sl, .sys-h, .sys-grid { flex-shrink: 0; }
+.sys-row.sys-top { padding-bottom: 4px; }
+.sys-row .f-hint { margin-top: 6px; }

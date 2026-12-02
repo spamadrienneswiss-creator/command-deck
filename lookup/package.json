@@ -11,7 +11,7 @@
     "appId": "com.commanddeck.lookup",
     "productName": "Look Up",
     "directories": { "output": "release", "buildResources": "build" },
-    "files": ["main.js", "preload.js", "app/**/*", "build/tray*.png", "package.json"],
+    "files": ["main.js", "preload.js", "ui/**/*", "build/tray*.png", "package.json"],
     "win": { "target": "nsis", "icon": "build/icon.png", "artifactName": "Look-Up-Setup-${version}.${ext}" },
     "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": true, "deleteAppDataOnUninstall": false, "shortcutName": "Look Up" }
   }

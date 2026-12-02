@@ -18,7 +18,7 @@ const save = () => { try { fs.writeFileSync(CFG, JSON.stringify(S, null, 1)); } 
 let brain = null, pairWin = null, card = null, shades = [], tray = null, current = null, quietTimer = null;
 let status = 'starting';
 const preload = path.join(__dirname, 'preload.js');
-const page = (f) => path.join(__dirname, 'app', f);
+const page = (f) => path.join(__dirname, 'ui', f);
 
 function startBrain() {
   if (brain && !brain.isDestroyed()) brain.destroy();

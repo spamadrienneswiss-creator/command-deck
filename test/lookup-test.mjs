@@ -1,6 +1,6 @@
 // Look Up: which alert pops up, and when quiet holds it. node test/lookup-test.mjs
 import assert from 'assert/strict';
-import { pick, cleanNote, ago, FRESH_MS } from '../lookup/app/logic.js';
+import { pick, cleanNote, ago, FRESH_MS } from '../lookup/ui/logic.js';
 
 const now = 1_800_000_000_000;
 const a = (id, minsAgo, extra = {}) => ({ id, at: now - minsAgo * 60000, from: 'Nick', note: '', replies: {}, ...extra });

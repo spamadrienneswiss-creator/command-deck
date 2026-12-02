@@ -2396,3 +2396,5 @@ body.motion-still .sa.go .dv-ic svg { animation: none; }
 .sys-row, .sys-sl, .sys-h, .sys-grid { flex-shrink: 0; }
 .sys-row.sys-top { padding-bottom: 4px; }
 .sys-row .f-hint { margin-top: 6px; }
+/* v1.42.2: the briefing boxes are real two-line text boxes (they had the one-line field's 38 px height and no top padding) */
+#sBriefOpen, #sBriefClose { height: auto; min-height: 58px; padding: 9px 12px; font: 400 12.5px/1.55 var(--mono); }

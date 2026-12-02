@@ -54,6 +54,7 @@ Read this first in any new thread. It's the handoff from earlier work, so a fres
 
 ## Where things stand (v1.42.0, Dec 2026)
 Shipped recently:
+- v1.42.2: the briefing textareas (`#sBriefOpen` / `#sBriefClose`, class `.in`) had the one-line field's 38 px height and no padding; now two lines tall with padding.
 - v1.42.1: Settings › System rows no longer squeeze (the briefing hint ran into UPDATES): `.sys-row, .sys-sl, .sys-h, .sys-grid { flex-shrink: 0 }` at the end of styles.css.
 - v1.42.0: **Send Alert + the Look Up app** (see the code map). Built from the "Look Up" board (Nick renamed the bell "Send Alert"). Unchecked on Windows: the pop-up over full-screen apps, the dim, the chime.
 - v1.41.0: **your own briefing lines.** Settings › System › STARTUP & UPDATES: BRIEFING OPENS WITH / ENDS WITH (`settings.briefOpen` / `briefClose`, textareas `#sBriefOpen` / `#sBriefClose`); `briefLine()` in app.js picks one line per day (hash of `U.dayKey`), fills `{name}` / `{morning}`, empty = the old "Good {morning}, {name}." / "All systems nominal."; `buildBriefing(over)` takes overrides; `app.tryBriefing()` = the HEAR IT NOW link. The middle of the briefing is unchanged. Built without a mockup (Nick OK'd).

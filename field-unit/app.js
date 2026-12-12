@@ -5,14 +5,14 @@ import * as fb from './lib/core.js';
 import { DeckSync, normalizePairCode, formatPairCode, makeId, startFirebase, signIn } from './lib/sync.js';
 import * as U from './lib/util.js';
 import { ManifestRelay, manifestUrl } from './lib/manifest.js';
-import { RosterRelay, scheduleUrl, DEFAULT_TYPES, weekStart, addDays, weekLabel, weekDays, ymd, parseYmd, typeOf, shortName, dayLabel, timeRange, parseTime, chipName, PERSON_COLORS, OWNER_COLOR } from './lib/roster.js';
+import { RosterRelay, scheduleUrl, DEFAULT_TYPES, weekStart, addDays, weekLabel, weekDays, ymd, parseYmd, typeOf, shortName, dayLabel, timeRange, parseTime, chipName, PERSON_COLORS, OWNER_COLOR, sunStart, sunWeekLabel, queueWeek } from './lib/roster.js';
 import { bootScreen } from './boot.js';
 import * as P from './presence.js';
 import * as T from './terminal.js';
 import * as AM from './lib/aimem.js';
 
 const { $, $$, esc } = U;
-const VERSION = 'v1.44.0';
+const VERSION = 'v1.45.0';
 // Field Scan (the in-app text reader) is switched off for now; the code stays for when it comes back.
 const FIELD_SCAN = false;
 const STANDALONE = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
@@ -649,8 +649,27 @@ function upsertTask(task) {
   if (i >= 0) {
     if (S.tasks[i].due !== task.due || S.tasks[i].reminder !== task.reminder) task.remindedFor = null;
     S.tasks[i] = task;
-  } else S.tasks.unshift(task);
+  } else {
+    S.tasks.unshift(task);
+    // Show the week the new task lands in (overdue ones stay on this week).
+    if (task.due && !isOverdue(task)) { S.qWeek = sunStart(new Date(task.due)); S.qWeekAt = Date.now(); }
+  }
   persist('tasks');
+}
+// v1.45: the Queue shows one Sunday-to-Saturday week; overdue stays on top of this week, no-date tasks show every week.
+function weekQueue(now = new Date(), keep = () => true) {
+  if (!S.qWeek || !S.qWeekAt || Date.now() - S.qWeekAt > 15 * 60000) { S.qWeek = sunStart(now); S.qWeekAt = 0; }
+  const wk = queueWeek(active().filter((t) => keep(t) && inQueue(t, now)), S.qWeek, now, isOverdue);
+  return { ...wk, over: sortTasks(wk.over, now), dated: sortTasks(wk.dated, now), nodate: sortTasks(wk.nodate, now), label: sunWeekLabel(S.qWeek, now) };
+}
+function stepQueueWeek(a) {
+  S.qWeek = a === 'prev' ? addDays(S.qWeek || sunStart(new Date()), -7) : a === 'next' ? addDays(S.qWeek || sunStart(new Date()), 7) : sunStart(new Date());
+  S.qWeekAt = a === 'today' ? 0 : Date.now();
+  render();
+}
+function weekBar(cls = '') {
+  const wk = weekQueue();
+  return `<div class="sc-week qw-week ${cls}"><button type="button" class="sc-nav" data-qw="prev" aria-label="Previous week">‹</button><span>${esc(wk.label)}</span><button type="button" class="sc-nav" data-qw="next" aria-label="Next week">›</button></div>${wk.thisWeek ? '' : '<button type="button" class="qw-back" data-qw="today">BACK TO THIS WEEK</button>'}`;
 }
 function deleteTask(id) { S.tasks = S.tasks.filter((t) => t.id !== id); persist('tasks'); }
 function completeTask(id, by = null) {
@@ -1197,23 +1216,23 @@ function viewTasks() {
   const cats = categories();
   if (S.filter !== 'all' && !cats.some((c) => c.id === S.filter)) S.filter = 'all';
   const inF = (t) => S.filter === 'all' || t.category === S.filter;
-  const list = sortTasks(active().filter((t) => inF(t) && inQueue(t, now)), now);
+  const wk = weekQueue(now, inF);
+  const list = wk.over.concat(wk.dated, wk.nodate);
   const tucked = active().filter((t) => inF(t) && !inQueue(t, now)).length;
-  const weekEnd = U.addDays(U.startOfDay(now), 7);
   const groups = [
-    ['OVERDUE', list.filter((t) => isOverdue(t, now)), true],
-    ['TODAY', list.filter((t) => !isOverdue(t, now) && t.due && U.sameDay(new Date(t.due), now))],
-    ['THIS WEEK', list.filter((t) => t.due && !U.sameDay(new Date(t.due), now) && !isOverdue(t, now) && new Date(t.due) < weekEnd)],
-    ['LATER', list.filter((t) => t.due && new Date(t.due) >= weekEnd)],
-    ['NO DATE', list.filter((t) => !t.due)]
+    ['OVERDUE', wk.over, true],
+    ['TODAY', wk.dated.filter((t) => U.sameDay(new Date(t.due), now))],
+    [wk.thisWeek ? 'LATER THIS WEEK' : 'THAT WEEK', wk.dated.filter((t) => !U.sameDay(new Date(t.due), now))],
+    ['NO DATE', wk.nodate]
   ];
-  const done = S.tasks.filter((t) => t.done && inF(t) && inQueue(t, now));
+  const done = !wk.thisWeek ? [] : S.tasks.filter((t) => t.done && inF(t) && inQueue(t, now));
   const chips = [['all', 'ALL', 'var(--text)']].concat(cats.map((c) => [c.id, c.name.toUpperCase(), c.color]))
     .map(([id, label, col]) => `<button type="button" class="chip${S.filter === id ? ' on' : ''}" data-filter="${esc(id)}" style="--pc:${esc(col)};${S.filter === id ? '' : `color:${esc(col)}`}">${esc(label)}</button>`).join('');
   return `${tasksHead()}
     <div class="chip-row" style="margin-top:12px">${chips}</div>
+    ${weekBar()}
     ${groups.map(([label, items, red]) => (items.length ? `<div class="group-h${red ? ' red' : ''}"><span>${label}</span><span>${items.length}</span></div>${items.map((t) => taskRow(t, now)).join('')}` : '')).join('')}
-    ${!list.length ? '<div class="empty">Nothing here. Tap <b>+</b>, or open the terminal and type a task.</div>' : ''}
+    ${!list.length ? `<div class="empty">Nothing due ${wk.thisWeek ? 'this' : 'that'} week. Tap <b>+</b>, or open the terminal and type a task.</div>` : ''}
     ${tucked ? `<button type="button" class="tk-tucked" data-tkview="projects"><span>+ ${tucked} PROJECT TASK${tucked === 1 ? '' : 'S'}</span><span>PROJECTS ›</span></button>` : ''}
     ${done.length ? `<div class="group-h"><span>COMPLETED</span><span>${done.length}</span></div>${done.slice(0, 15).map((t) => taskRow(t, now, { swipe: false })).join('')}` : ''}
     <div class="hint" style="margin-top:16px">Swipe a task left for Snooze, Done and Delete.</div>`;
@@ -3352,6 +3371,8 @@ function wire() {
     if (t.closest('[data-new-project]')) return openProjectEditor(null);
     if (t.closest('[data-new-sched]')) return openScheduleEditor(null);
     if (t.closest('[data-sched-share]')) return openScheduleShare();
+    const qwn = t.closest('[data-qw]');
+    if (qwn) { stepQueueWeek(qwn.dataset.qw); return; }
     const scn = t.closest('[data-sc]');
     if (scn) {
       const a = scn.dataset.sc;
@@ -3454,7 +3475,7 @@ function wire() {
 function presenceApi() {
   return {
     S, C, $, $$, esc, U, fb, load, store, saveSettings, render, toast, ac,
-    operator, clock24, commandOnline, active, isOverdue, dueLabel, sortTasks, inQueue, completeTask, uncomplete,
+    operator, clock24, commandOnline, active, isOverdue, dueLabel, sortTasks, inQueue, completeTask, uncomplete, weekQueue, stepQueueWeek,
     allEvents, eventsOnDay, liveProjects, projectById, projectStats, projectDueLabel, categoryById, briefing, wxWords,
     openTaskEditor, openEventEditor, openProject, openProjectEditor, openSheet, closeSheet, showPairing, classic,
     openComms, submitCommand, ctChipsHtml, ctAdd, ctUpdate, say, queueOut, knows, runCommand: runBuiltIn,

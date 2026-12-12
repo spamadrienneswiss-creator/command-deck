@@ -142,7 +142,7 @@ In the Meridian theme the deck comes alive, most of all on the Edge: constructio
 
 ### Tasks
 
-Panel 06 has two views: **QUEUE** (every task) and **SCHEDULE**. Projects were removed in v1.38 to keep things simple; tasks that were in a project now sit in the Queue, and nothing was deleted.
+Panel 06 has two views: **QUEUE** and **SCHEDULE**. The Queue shows one week at a time, **Sunday to Saturday**: ‹ › step to the next or last week, THIS WEEK jumps back (and a paged week drifts back on its own after 15 idle minutes). Overdue tasks always sit at the top of this week, and tasks with no date show on every week under NO DATE. Field Unit's Queue (Classic, Cockpit and Hairline) works the same way. Projects were removed in v1.38 to keep things simple; tasks that were in a project now sit in the Queue, and nothing was deleted.
 
 ### Schedule (shifts & appointments, shared by link)
 

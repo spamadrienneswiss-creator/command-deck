@@ -11,11 +11,11 @@ import * as Recap from './recap.js';
 import * as AM from '../shared/aimem.js';
 import * as Meet from './meeting.js';
 import * as Motion from './motion.js';
-import { DEFAULT_TYPES, TYPE_COLORS, weekStart, addDays, weekLabel, weekDays, ymd, parseYmd, typeOf, shortName, timeRange, parseTime, chipName } from '../shared/roster.js';
+import { DEFAULT_TYPES, TYPE_COLORS, weekStart, addDays, weekLabel, weekDays, ymd, parseYmd, typeOf, shortName, timeRange, parseTime, chipName, sunStart, sunWeekLabel, queueWeek } from '../shared/roster.js';
 
 const { $, $$, esc } = U;
 const deck = window.deck;
-const VERSION = 'v1.44.0';
+const VERSION = 'v1.45.0';
 
 const PRI = {
   high: { n: 3, color: 'var(--coral)', label: 'HIGH' },
@@ -788,6 +788,15 @@ function scheduleActivity(events) {
 
 function wireSchedule() {
   $('#tkList').addEventListener('click', (e) => {
+    const qw = S.tkView === 'queue' && e.target.closest('[data-qw]');
+    if (qw) {
+      sounds.click();
+      const a = qw.dataset.qw;
+      S.qWeek = a === 'prev' ? addDays(S.qWeek, -7) : a === 'next' ? addDays(S.qWeek, 7) : sunStart(new Date());
+      S.qWeekAt = a === 'today' ? 0 : Date.now();
+      renderTasks();
+      return;
+    }
     if (S.tkView !== 'schedule') return;
     const nav = e.target.closest('[data-sc]');
     if (nav) {
@@ -1206,13 +1215,28 @@ function renderTasks() {
     .concat(cats.map((c) => `<button type="button" class="chip${S.filter === c.id ? ' on' : ''}" data-filter="${esc(c.id)}" style="${S.filter === c.id ? '' : `color:${esc(c.color)}`}">${esc(c.name.toUpperCase())}</button>`))
     .join('');
   const inFilter = (t) => S.filter === 'all' || t.category === S.filter;
-  const list = sortTasks(active.filter((t) => inFilter(t) && inQueue(t, now)), now);
+  // v1.45: one Sunday-to-Saturday week at a time; overdue stays on top of this week, no-date tasks show every week.
+  // A week you paged to drifts back to this week after 15 idle minutes (and at Sunday's rollover).
+  if (!S.qWeek || !S.qWeekAt || Date.now() - S.qWeekAt > 15 * 60000) { S.qWeek = sunStart(now); S.qWeekAt = 0; }
+  const wk = queueWeek(active.filter((t) => inFilter(t) && inQueue(t, now)), S.qWeek, now, isOverdue);
+  const list = sortTasks(wk.over.concat(wk.dated), now);
+  const nodate = sortTasks(wk.nodate, now);
   const tucked = active.filter((t) => inFilter(t) && !inQueue(t, now)).length;
-  $('#tkCount').textContent = `${list.length} ACTIVE`;
-  const done = S.tasks.filter((t) => t.done && inFilter(t) && !t.queueCleared && !projectActive(t.projectId) && t.doneAt && U.sameDay(new Date(t.doneAt), now)).sort((a, b) => new Date(b.doneAt) - new Date(a.doneAt));
-  let html = list.map((t) => taskRow(t, now)).join('');
+  $('#tkCount').textContent = `${list.length + nodate.length} ${wk.thisWeek ? 'THIS WEEK' : 'THAT WEEK'}`;
+  const done = !wk.thisWeek ? [] : S.tasks.filter((t) => t.done && inFilter(t) && !t.queueCleared && !projectActive(t.projectId) && t.doneAt && U.sameDay(new Date(t.doneAt), now)).sort((a, b) => new Date(b.doneAt) - new Date(a.doneAt));
+  let html = `<div class="sc-bar qw-bar">
+    <button type="button" class="sc-nav" data-qw="prev" aria-label="Previous week">‹</button>
+    <span class="sc-week">${esc(sunWeekLabel(S.qWeek, now))}</span>
+    <button type="button" class="sc-nav" data-qw="next" aria-label="Next week">›</button>
+    <span class="sc-bar-r">${wk.thisWeek ? '' : '<button type="button" class="mini-btn" data-qw="today">THIS WEEK</button>'}</span>
+  </div>`;
+  html += list.map((t) => taskRow(t, now)).join('');
   if (!list.length) {
-    html = `<div class="empty">Queue clear${S.filter === 'all' ? '' : ' in this category'}.<br>Type below, tap <b>+ Add task</b>, or hail the computer.</div>`;
+    html += `<div class="empty">${wk.thisWeek ? 'Nothing due this week' : 'Nothing due that week'}${S.filter === 'all' ? '' : ' in this category'}.<br>Type below, tap <b>+ Add task</b>, or hail the computer.</div>`;
+  }
+  if (nodate.length) {
+    html += `<div class="tk-sep"><span>NO DATE · ${nodate.length}</span></div>`;
+    html += nodate.map((t) => taskRow(t, now)).join('');
   }
   if (tucked) html += `<button type="button" class="tk-tucked" data-act="go-projects"><span>+ ${tucked} PROJECT TASK${tucked === 1 ? '' : 'S'} LIVE UNDER PROJECTS</span><span>VIEW ›</span></button>`;
   if (done.length) {
@@ -1249,6 +1273,8 @@ function upsertTask(task, isNew) {
     S.tasks.unshift(task);
     S.newTaskId = task.id;
     sounds.add();
+    // Show the week the new task lands in (overdue ones stay on this week).
+    if (task.due && !isOverdue(task)) { S.qWeek = sunStart(new Date(task.due)); S.qWeekAt = Date.now(); }
   } else {
     const i = S.tasks.findIndex((t) => t.id === task.id);
     if (i >= 0) {

@@ -119,6 +119,14 @@ for (const look of LOOK ? [LOOK] : ['cockpit', 'hairline']) {
   await page.click('#ft [data-ft="tasks"]'); await page.waitForTimeout(250);
   check(await page.$('#ft [data-ft-done="t1"]') !== null, `${look}: queue lists tasks`);
   await page.screenshot({ path: path.join(OUT, `${look}-queue.png`) });
+  // v1.45: one Sunday-to-Saturday week at a time
+  check(/THIS WEEK ·/.test(await page.textContent('#ft')), `${look}: queue shows this week's label`);
+  check(/NO DATE/.test(await page.textContent('#ft')) && /Sweep & reseal floor/.test(await page.textContent('#ft')), `${look}: no-date tasks show under the week`);
+  await page.click('#ft [data-ft-qw="next"]'); await page.waitForTimeout(250);
+  check(/NEXT WEEK ·/.test(await page.textContent('#ft')) && !/Pay electric bill/.test(await page.textContent('#ft')) && /Sweep & reseal floor/.test(await page.textContent('#ft')), `${look}: next week hides overdue, keeps no-date`);
+  await page.screenshot({ path: path.join(OUT, `${look}-queue-next.png`) });
+  await page.click('#ft [data-ft-qw="today"]'); await page.waitForTimeout(250);
+  check(/THIS WEEK ·/.test(await page.textContent('#ft')), `${look}: back to this week`);
   await page.click('#ft [data-ft-done="t5"]'); await page.waitForTimeout(500);
   check(await page.evaluate(() => JSON.parse(localStorage.getItem('fu.tasks')).find((t) => t.id === 't5').done === true), `${look}: tick marks done`);
   check(await page.$('#ft [data-ft-tab="projects"]') === null, `${look}: no PROJECTS tab (removed in v1.38)`);

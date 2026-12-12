@@ -137,6 +137,10 @@ function taskMeta(t, now) {
   const due = t.done ? 'DONE' : !t.due ? 'NO DATE' : A.isOverdue(t, now) ? lateBy(t, now) : A.dueLabel(t, now);
   return [p ? p.name : cat ? cat.name : '', due, subs].filter(Boolean).join(' · ').toUpperCase();
 }
+// v1.45: the Queue tab shows one Sunday-to-Saturday week; ‹ › page it.
+function weekNav(p, wk) {
+  return `<div class="${p}-qw"><button type="button" class="${p}-qwb" data-ft-qw="prev" aria-label="Previous week">‹</button><span class="${p}-qwl">${A.esc(wk.label)}</span><button type="button" class="${p}-qwb" data-ft-qw="next" aria-label="Next week">›</button></div>${wk.thisWeek ? '' : `<button type="button" class="${p}-qwback" data-ft-qw="today">BACK TO THIS WEEK</button>`}`;
+}
 function lists(now) {
   const b = buckets(now);
   const q = (arr) => arr.filter((t) => A.inQueue(t, now));
@@ -247,7 +251,11 @@ const C = {
     };
     let body = '';
     if (T.tab === 'queue') {
-      body = L.queue.length ? L.queue.slice(0, 40).map(row).join('') : '<div class="ftc-empty">Queue clear. Enjoy it.</div>';
+      const wk = A.weekQueue(now);
+      const dated = wk.over.concat(wk.dated);
+      body = weekNav('ftc', wk)
+        + (dated.length ? dated.slice(0, 40).map(row).join('') : `<div class="ftc-empty">Nothing due ${wk.thisWeek ? 'this' : 'that'} week.</div>`)
+        + (wk.nodate.length ? `<div class="ftc-lab ftc-nd">NO DATE · ${wk.nodate.length}</div>${wk.nodate.slice(0, 30).map(row).join('')}` : '');
     } else if (T.tab === 'projects') {
       const pj = A.liveProjects();
       body = pj.length ? pj.map((p) => {
@@ -387,7 +395,11 @@ const H = {
     };
     let body = '';
     if (T.tab === 'queue') {
-      body = L.queue.length ? L.queue.slice(0, 40).map(row).join('') : '<div class="fth-empty">Queue clear.</div>';
+      const wk = A.weekQueue(now);
+      const dated = wk.over.concat(wk.dated);
+      body = weekNav('fth', wk)
+        + (dated.length ? dated.slice(0, 40).map(row).join('') : `<div class="fth-empty">Nothing due ${wk.thisWeek ? 'this' : 'that'} week.</div>`)
+        + (wk.nodate.length ? `<div class="fth-sm fth-nd">NO DATE · ${wk.nodate.length}</div>${wk.nodate.slice(0, 30).map(row).join('')}` : '');
     } else if (T.tab === 'projects') {
       const pj = A.liveProjects();
       body = pj.length ? pj.map((p) => {
@@ -441,6 +453,8 @@ function wireAlertKey(root) {
 
 function onClick(e) {
   const t = e.target;
+  const qw = t.closest('[data-ft-qw]');
+  if (qw) { A.stepQueueWeek(qw.dataset.ftQw); return; }
   if (t.closest('[data-ft-alert]')) { if (alLong) { alLong = false; return; } if (!A.S.deckId) { A.showPairing(); return; } A.alertNow(''); return; }
   const g = t.closest('[data-ft-go]');
   if (g) { go(g.dataset.ftGo); return; }

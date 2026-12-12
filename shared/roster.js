@@ -443,3 +443,35 @@ export class RosterRelay {
 export function scheduleUrl(base, token) {
   return `${String(base || '').replace(/\/+$/, '')}/s/${token}`;
 }
+
+// ---------------------------------------------------------------- Queue weeks (v1.45)
+// The task Queue shows one Sunday-to-Saturday week at a time (the schedule's weeks start Monday).
+export function sunStart(d) {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  x.setDate(x.getDate() - x.getDay());
+  return x;
+}
+/** "THIS WEEK · DEC 6 – 12", "NEXT WEEK · …", "LAST WEEK · …", "WEEK OF …" (Sunday weeks). */
+export function sunWeekLabel(start, today = new Date()) {
+  const end = addDays(start, 6);
+  const range = start.getMonth() === end.getMonth()
+    ? `${MON[start.getMonth()]} ${start.getDate()} – ${end.getDate()}`
+    : `${MON[start.getMonth()]} ${start.getDate()} – ${MON[end.getMonth()]} ${end.getDate()}`;
+  const diff = Math.round((start - sunStart(today)) / (7 * 864e5));
+  if (diff === 0 || diff === 1 || diff === -1) return `${diff === 0 ? 'THIS WEEK' : diff === 1 ? 'NEXT WEEK' : 'LAST WEEK'} · ${range}`;
+  return `WEEK OF ${range}`;
+}
+/**
+ * Splits open tasks for the week starting `start` (a Sunday).
+ * over: overdue tasks (only on the current week, always on top); dated: due inside the week;
+ * nodate: tasks with no date (shown on every week). Sorting is left to the caller.
+ */
+export function queueWeek(tasks, start, now, isOverdue) {
+  const end = addDays(start, 7);
+  const thisWeek = ymd(start) === ymd(sunStart(now));
+  const inWeek = (t) => { const d = new Date(t.due); return d >= start && d < end; };
+  const over = thisWeek ? tasks.filter((t) => t.due && isOverdue(t, now)) : [];
+  const dated = tasks.filter((t) => t.due && inWeek(t) && !(thisWeek && isOverdue(t, now)));
+  const nodate = tasks.filter((t) => !t.due);
+  return { over, dated, nodate, thisWeek };
+}
